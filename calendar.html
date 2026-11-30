@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>48/96 Shift Calendar - Coburg Fire District</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Cabinet+Grotesk:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0f1115;
+            --bg-card: #161920;
+            --bg-card-hover: #1e222b;
+            --bg-input: #0d0f13;
+            --border-color: rgba(255, 255, 255, 0.08);
+
+            --primary: #dc2626;
+            --primary-hover: #b91c1c;
+            --primary-glow: rgba(220, 38, 38, 0.22);
+            --accent: #f59e0b;
+
+            --shift-a: #ef4444;
+            --shift-a-bg: rgba(239, 68, 68, 0.14);
+            --shift-a-border: rgba(239, 68, 68, 0.35);
+
+            --shift-b: #22c55e;
+            --shift-b-bg: rgba(34, 197, 94, 0.14);
+            --shift-b-border: rgba(34, 197, 94, 0.35);
+
+            --shift-c: #3b82f6;
+            --shift-c-bg: rgba(59, 130, 246, 0.14);
+            --shift-c-border: rgba(59, 130, 246, 0.35);
+
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+
+            --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+            --font-display: 'Cabinet Grotesk', 'Inter', sans-serif;
+            --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            letter-spacing: -0.01em;
+        }
+
+        .ambient-glow {
+            position: fixed;
+            top: -120px;
+            right: -120px;
+            width: 440px;
+            height: 440px;
+            background: radial-gradient(circle, var(--primary-glow) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Top Bar */
+        .navbar {
+            background-color: rgba(22, 25, 32, 0.88);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 2rem;
+            height: 72px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            text-decoration: none;
+        }
+
+        .brand-logo-img {
+            height: 42px;
+            width: auto;
+            border-radius: 6px;
+            object-fit: contain;
+        }
+
+        .brand-text {
+            font-family: var(--font-display);
+            font-weight: 800;
+            font-size: 1.25rem;
+            color: var(--text-main);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .brand-text span {
+            color: var(--primary);
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background-color: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn:hover {
+            background-color: var(--bg-card-hover);
+            border-color: rgba(255, 255, 255, 0.16);
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+            border-color: var(--primary-hover);
+        }
+
+        .btn-accent {
+            background-color: rgba(245, 158, 11, 0.16);
+            border-color: rgba(245, 158, 11, 0.4);
+            color: #fcd34d;
+            font-weight: 600;
+        }
+
+        .btn-accent:hover {
+            background-color: rgba(245, 158, 11, 0.28);
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1280px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 2rem;
+            position: relative;
+            z-index: 1;
+            flex: 1;
+        }
+
+        .header-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 1.5rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .page-title h1 {
+            font-family: var(--font-display);
+            font-weight: 800;
+            font-size: 2.25rem;
+            text-transform: uppercase;
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+        }
+
+        .page-title p {
+            color: var(--text-muted);
+            margin-top: 0.4rem;
+            font-size: 0.95rem;
+        }
+
+        /* Shift Legend & Live Duty Banner */
+        .status-strip {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .status-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .status-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .status-value {
+            font-size: 1.05rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-pills {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 2px;
+        }
+
+        .legend-pill {
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+        }
+
+        .pill-a {
+            color: #fca5a5;
+            background: var(--shift-a-bg);
+            border-color: var(--shift-a-border);
+        }
+
+        .pill-b {
+            color: #86efac;
+            background: var(--shift-b-bg);
+            border-color: var(--shift-b-border);
+        }
+
+        .pill-c {
+            color: #93c5fd;
+            background: var(--shift-c-bg);
+            border-color: var(--shift-c-border);
+        }
+
+        /* Calendar Toolbar */
+        .calendar-toolbar {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 1rem 1.25rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .month-nav {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .month-heading {
+            font-family: var(--font-display);
+            font-size: 1.45rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            min-width: 210px;
+            text-align: center;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group label {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+
+        select, input, textarea {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-family: var(--font-sans);
+            font-size: 0.85rem;
+        }
+
+        select:focus, input:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* Calendar Grid */
+        .weekdays-header {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .weekday-cell {
+            text-align: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            padding: 6px 0;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .day-cell {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            min-height: 176px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .day-cell:hover {
+            border-color: rgba(255, 255, 255, 0.22);
+            transform: translateY(-2px);
+        }
+
+        .day-cell.muted-month {
+            opacity: 0.42;
+            background-color: #12151b;
+        }
+
+        .day-cell.is-today {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
+        }
+
+        .day-cell.shift-A {
+            border-top: 3px solid var(--shift-a);
+            background: linear-gradient(180deg, var(--shift-a-bg) 0%, var(--bg-card) 44%);
+        }
+
+        .day-cell.shift-B {
+            border-top: 3px solid var(--shift-b);
+            background: linear-gradient(180deg, var(--shift-b-bg) 0%, var(--bg-card) 44%);
+        }
+
+        .day-cell.shift-C {
+            border-top: 3px solid var(--shift-c);
+            background: linear-gradient(180deg, var(--shift-c-bg) 0%, var(--bg-card) 44%);
+        }
+
+        .day-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .day-num {
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        .today-badge {
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            background: rgba(245, 158, 11, 0.18);
+            color: #fcd34d;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            padding: 1px 6px;
+            border-radius: 999px;
+        }
+
+        .shift-tag {
+            font-size: 0.75rem;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 6px;
+            letter-spacing: 0.03em;
+        }
+
+        .shift-tag.A {
+            background: var(--shift-a-bg);
+            color: #fca5a5;
+            border: 1px solid var(--shift-a-border);
+        }
+
+        .shift-tag.B {
+            background: var(--shift-b-bg);
+            color: #86efac;
+            border: 1px solid var(--shift-b-border);
+        }
+
+        .shift-tag.C {
+            background: var(--shift-c-bg);
+            color: #93c5fd;
+            border: 1px solid var(--shift-c-border);
+        }
+
+        .shift-window {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .crew-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-top: 2px;
+        }
+
+        .crew-member {
+            font-size: 0.76rem;
+            padding: 3px 6px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .crew-member.trade-in {
+            background: rgba(245, 158, 11, 0.16);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #fde68a;
+        }
+
+        .crew-member.trade-out {
+            text-decoration: line-through;
+            opacity: 0.55;
+        }
+
+        .event-chip {
+            font-size: 0.69rem;
+            padding: 3px 6px;
+            border-radius: 6px;
+            background: rgba(59, 130, 246, 0.16);
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            color: #bfdbfe;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .trade-chip {
+            margin-top: auto;
+            font-size: 0.68rem;
+            padding: 4px 6px;
+            border-radius: 6px;
+            background: rgba(245, 158, 11, 0.12);
+            border: 1px dashed rgba(245, 158, 11, 0.45);
+            color: #fcd34d;
+            line-height: 1.25;
+        }
+
+        /* Trades Panel */
+        .trades-section {
+            margin-top: 2rem;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 1.25rem 1.5rem;
+        }
+
+        .trades-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .trades-header h2 {
+            font-family: var(--font-display);
+            font-size: 1.25rem;
+            text-transform: uppercase;
+        }
+
+        .trades-table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            color: var(--text-muted);
+            font-size: 0.74rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .btn-delete {
+            background: rgba(239, 68, 68, 0.14);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            padding: 4px 9px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+
+        .btn-delete:hover {
+            background: rgba(239, 68, 68, 0.28);
+        }
+
+        /* Modals */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(4px);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 520px;
+            padding: 1.5rem;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-card.wide {
+            max-width: 780px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+            gap: 12px;
+        }
+
+        .modal-header h3 {
+            font-family: var(--font-display);
+            font-size: 1.35rem;
+            text-transform: uppercase;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.4rem;
+            cursor: pointer;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.9rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .form-group.full {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .helper-note {
+            font-size: 0.75rem;
+            color: #fcd34d;
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.25);
+            padding: 8px 10px;
+            border-radius: 8px;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 1.25rem;
+        }
+
+        /* Hourly Day Sub-Window */
+        .day-meta-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 1rem;
+        }
+
+        .hourly-schedule {
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+            background: var(--bg-input);
+        }
+
+        .hour-row {
+            display: grid;
+            grid-template-columns: 76px 1fr;
+            border-bottom: 1px solid var(--border-color);
+            min-height: 44px;
+        }
+
+        .hour-row:last-child {
+            border-bottom: none;
+        }
+
+        .hour-label {
+            padding: 8px 10px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.02);
+            border-right: 1px solid var(--border-color);
+        }
+
+        .hour-slot {
+            padding: 6px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .hour-item-event {
+            font-size: 0.78rem;
+            padding: 4px 8px;
+            border-radius: 6px;
+            background: rgba(59, 130, 246, 0.18);
+            border: 1px solid rgba(59, 130, 246, 0.4);
+            color: #dbeafe;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hour-item-trade {
+            font-size: 0.76rem;
+            padding: 4px 8px;
+            border-radius: 6px;
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #fde68a;
+        }
+
+        .mini-del {
+            background: none;
+            border: none;
+            color: #fca5a5;
+            font-size: 0.78rem;
+            cursor: pointer;
+            padding: 0 4px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--accent);
+            color: var(--text-main);
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+            z-index: 300;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: var(--transition);
+            pointer-events: none;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .footer {
+            margin-top: auto;
+            border-top: 1px solid var(--border-color);
+            padding: 1.5rem 2rem;
+            text-align: center;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            background-color: #0b0c0f;
+        }
+
+        @media (max-width: 900px) {
+            .calendar-grid, .weekdays-header {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .weekdays-header {
+                display: none;
+            }
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="ambient-glow"></div>
+
+    <nav class="navbar">
+        <a href="Intranet.html" class="nav-brand">
+            <img class="brand-logo-img" src="https://www.coburgfire.org/uploads/3/4/3/9/3439095/published/coburg-fire-logo.jpeg?1521913602" alt="Coburg Fire Logo">
+            <div class="brand-text">Coburg Fire <span>Shift Calendar</span></div>
+        </a>
+        <div class="nav-actions">
+            <button class="btn" onclick="syncFromSheet()">Sync Roster, Trades &amp; Events</button>
+            <button class="btn btn-accent" onclick="openEventModal()">+ Add Event</button>
+            <button class="btn btn-primary" onclick="openTradeModal()">+ Log Shift Trade</button>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="header-row">
+            <div class="page-title">
+                <h1>48-Hour Shift Rotation</h1>
+                <p>Click any day for hourly view &bull; 48h tours starting at 0800 &bull; A (Red), B (Green), C (Blue)</p>
+            </div>
+        </div>
+
+        <div class="status-strip">
+            <div class="status-card">
+                <span class="status-label">Active Shift Period (0800 Cycle)</span>
+                <div class="status-value" id="currentShiftSummary">Loading...</div>
+            </div>
+            <div class="status-card">
+                <span class="status-label">Shift Color Legend</span>
+                <div class="legend-pills">
+                    <span class="legend-pill pill-a">A Shift &bull; Red (48h)</span>
+                    <span class="legend-pill pill-b">B Shift &bull; Green (48h)</span>
+                    <span class="legend-pill pill-c">C Shift &bull; Blue (48h)</span>
+                </div>
+            </div>
+            <div class="status-card">
+                <span class="status-label">Sheet &amp; Nightly Alert Status</span>
+                <div class="status-value" id="syncStatusText" style="font-size: 0.9rem; color: var(--text-muted);">
+                    Connecting to Google Sheet...
+                </div>
+            </div>
+        </div>
+
+        <div class="calendar-toolbar">
+            <div class="month-nav">
+                <button class="btn" onclick="changeMonth(-1)">&larr; Prev</button>
+                <div class="month-heading" id="monthHeading">November 2026</div>
+                <button class="btn" onclick="changeMonth(1)">Next &rarr;</button>
+                <button class="btn" onclick="jumpToToday()">Today</button>
+            </div>
+
+            <div class="filter-group">
+                <label for="shiftFilter">Shift:</label>
+                <select id="shiftFilter" onchange="renderCalendar()">
+                    <option value="ALL">All Shifts (A / B / C)</option>
+                    <option value="A">A Shift (Red)</option>
+                    <option value="B">B Shift (Green)</option>
+                    <option value="C">C Shift (Blue)</option>
+                </select>
+
+                <label for="memberFilter">Member:</label>
+                <select id="memberFilter" onchange="renderCalendar()">
+                    <option value="ALL">All Personnel</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="weekdays-header">
+            <div class="weekday-cell">Sun</div>
+            <div class="weekday-cell">Mon</div>
+            <div class="weekday-cell">Tue</div>
+            <div class="weekday-cell">Wed</div>
+            <div class="weekday-cell">Thu</div>
+            <div class="weekday-cell">Fri</div>
+            <div class="weekday-cell">Sat</div>
+        </div>
+
+        <div class="calendar-grid" id="calendarGrid"></div>
+
+        <section class="trades-section">
+            <div class="trades-header">
+                <h2>Logged Shift Trades &amp; Time Adjustments</h2>
+                <button class="btn btn-primary" onclick="openTradeModal()">+ New Trade (Default 24h)</button>
+            </div>
+            <div class="trades-table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Covering Member</th>
+                            <th>Relieving / Original Member</th>
+                            <th>Start</th>
+                            <th>End</th>
+                            <th>Notes</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tradesTableBody">
+                        <tr>
+                            <td colspan="6" style="color: var(--text-muted);">No trades logged yet.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Day Hourly Sub-Window Modal -->
+    <div class="modal-backdrop" id="dayHourlyModal" onclick="if(event.target===this)closeDayHourlyModal()">
+        <div class="modal-card wide">
+            <div class="modal-header">
+                <h3 id="dayHourlyTitle">Hourly Schedule</h3>
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <button class="btn btn-accent" id="dayModalAddEventBtn">+ Add Event on This Day</button>
+                    <button class="close-btn" onclick="closeDayHourlyModal()">&times;</button>
+                </div>
+            </div>
+            <div class="day-meta-bar" id="dayHourlyMeta"></div>
+            <div class="hourly-schedule" id="hourlyScheduleList"></div>
+        </div>
+    </div>
+
+    <!-- Add Event Modal -->
+    <div class="modal-backdrop" id="eventModal" onclick="if(event.target===this)closeEventModal()">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Add Calendar Event</h3>
+                <button class="close-btn" onclick="closeEventModal()">&times;</button>
+            </div>
+            <form id="eventForm" onsubmit="submitEvent(event)">
+                <div class="form-grid">
+                    <div class="form-group full">
+                        <label for="eventTitle">Event Title</label>
+                        <input type="text" id="eventTitle" required placeholder="e.g., Hydrant Testing / Station Drill / Training">
+                    </div>
+                    <div class="form-group">
+                        <label for="eventDate">Date</label>
+                        <input type="date" id="eventDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="eventShift">Applies To Shift</label>
+                        <select id="eventShift">
+                            <option value="ALL">All Shifts</option>
+                            <option value="A">A Shift</option>
+                            <option value="B">B Shift</option>
+                            <option value="C">C Shift</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="eventStartTime">Start Time</label>
+                        <input type="time" id="eventStartTime" value="09:00" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="eventEndTime">End Time</label>
+                        <input type="time" id="eventEndTime" value="10:00" required>
+                    </div>
+                    <div class="form-group full">
+                        <label for="eventNotes">Notes (Included in 8:00 PM PST Email)</label>
+                        <input type="text" id="eventNotes" placeholder="Optional details or apparatus/location">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" onclick="closeEventModal()">Cancel</button>
+                    <button type="submit" class="btn btn-accent">Save Event</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Shift Trade Modal -->
+    <div class="modal-backdrop" id="tradeModal" onclick="if(event.target===this)closeTradeModal()">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Log Shift Trade</h3>
+                <button class="close-btn" onclick="closeTradeModal()">&times;</button>
+            </div>
+            <form id="tradeForm" onsubmit="submitTrade(event)">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="coveringMember">Covering Member (Working)</label>
+                        <select id="coveringMember" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="originalMember">Original Member (Off / Traded)</label>
+                        <select id="originalMember" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="tradeStartDate">Start Date</label>
+                        <input type="date" id="tradeStartDate" required onchange="applyDefault24h()">
+                    </div>
+                    <div class="form-group">
+                        <label for="tradeStartTime">Start Time (Default 08:00)</label>
+                        <input type="time" id="tradeStartTime" value="08:00" required onchange="applyDefault24h()">
+                    </div>
+                    <div class="form-group">
+                        <label for="tradeEndDate">End Date (Default +24h)</label>
+                        <input type="date" id="tradeEndDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="tradeEndTime">End Time (Default 08:00)</label>
+                        <input type="time" id="tradeEndTime" value="08:00" required>
+                    </div>
+                    <div class="form-group full">
+                        <div class="helper-note">
+                            Trades default to a <strong>24-hour block</strong> (e.g., 08:00 to 08:00 next day), and you can enter any custom start/end date &amp; time.
+                        </div>
+                    </div>
+                    <div class="form-group full">
+                        <label for="tradeNotes">Notes (Optional)</label>
+                        <input type="text" id="tradeNotes" placeholder="e.g., Payback owed on next C shift">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" onclick="closeTradeModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Trade</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <footer class="footer">
+        &copy; 2026 Coburg Fire District &bull; 48/96 Shift Rotation &amp; Trade Board
+    </footer>
+
+    <script>
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxVseA2L4BxFovuWEzNdxXkGMH69FjjTgDFgHIFMgRyrFrAAZGnTx64WzEaa2-xuLCr/exec';
+
+        // Rotation sequence: B (2 days) -> C (2 days) -> A (2 days)
+        // Anchor: Nov 30, 2026 is B1, starting at 08:00.
+        const ROTATION_CYCLE = [
+            { shift: 'B', dayInTour: 1, code: 'B1', label: 'B1 (Day 1 of 2)' },
+            { shift: 'B', dayInTour: 2, code: 'B2', label: 'B2 (Day 2 of 2)' },
+            { shift: 'C', dayInTour: 1, code: 'C1', label: 'C1 (Day 1 of 2)' },
+            { shift: 'C', dayInTour: 2, code: 'C2', label: 'C2 (Day 2 of 2)' },
+            { shift: 'A', dayInTour: 1, code: 'A1', label: 'A1 (Day 1 of 2)' },
+            { shift: 'A', dayInTour: 2, code: 'A2', label: 'A2 (Day 2 of 2)' }
+        ];
+
+        const ANCHOR_DATE = new Date(2026, 10, 30); // Nov 30, 2026
+        const MS_PER_DAY = 86400000;
+
+        let roster = [];
+        let trades = [];
+        let events = [];
+        let viewYear = 2026;
+        let viewMonth = 10; // November 2026
+        let activeHourlyDateKey = null;
+
+        function toLocalDateKey(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function parseLocalDate(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+
+        function getActiveCycleDate(now = new Date()) {
+            const effective = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            if (now.getHours() < 8) {
+                effective.setDate(effective.getDate() - 1);
+            }
+            return effective;
+        }
+
+        function getShiftInfoForDate(dateObj) {
+            const utcMidnight = Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+            const anchorUtcMidnight = Date.UTC(ANCHOR_DATE.getFullYear(), ANCHOR_DATE.getMonth(), ANCHOR_DATE.getDate());
+            const diffDays = Math.floor((utcMidnight - anchorUtcMidnight) / MS_PER_DAY);
+            const idx = ((diffDays % ROTATION_CYCLE.length) + ROTATION_CYCLE.length) % ROTATION_CYCLE.length;
+            return ROTATION_CYCLE[idx];
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3200);
+        }
+
+        function updateStatusBanner() {
+            const now = new Date();
+            const activeDate = getActiveCycleDate(now);
+            const activeInfo = getShiftInfoForDate(activeDate);
+
+            const colorName = activeInfo.shift === 'A' ? 'Red' : activeInfo.shift === 'B' ? 'Green' : 'Blue';
+            document.getElementById('currentShiftSummary').innerHTML = `
+                <span class="shift-tag ${activeInfo.shift}">${activeInfo.code} (${colorName})</span>
+                <span style="font-size: 0.85rem; color: var(--text-muted);">48h Tour &bull; 0800 Cycle</span>
+            `;
+        }
+
+        function populateMemberDropdowns() {
+            const filterSel = document.getElementById('memberFilter');
+            const covSel = document.getElementById('coveringMember');
+            const origSel = document.getElementById('originalMember');
+
+            const currentFilter = filterSel.value;
+            filterSel.innerHTML = '<option value="ALL">All Personnel</option>';
+            covSel.innerHTML = '';
+            origSel.innerHTML = '';
+
+            roster.forEach(person => {
+                const opt1 = document.createElement('option');
+                opt1.value = person.name;
+                opt1.textContent = `${person.name} (${person.shift})`;
+                filterSel.appendChild(opt1);
+
+                const opt2 = document.createElement('option');
+                opt2.value = person.name;
+                opt2.textContent = `${person.name} (${person.shift})`;
+                covSel.appendChild(opt2);
+
+                const opt3 = document.createElement('option');
+                opt3.value = person.name;
+                opt3.textContent = `${person.name} (${person.shift})`;
+                origSel.appendChild(opt3);
+            });
+
+            if ([...filterSel.options].some(o => o.value === currentFilter)) {
+                filterSel.value = currentFilter;
+            }
+        }
+
+        function getTradesOverlappingDay(dateObj) {
+            const dayStart = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate(), 0, 0, 0);
+            const dayEnd = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate(), 23, 59, 59);
+
+            return trades.filter(t => {
+                const s = new Date(t.startIso);
+                const e = new Date(t.endIso);
+                return s <= dayEnd && e >= dayStart;
+            });
+        }
+
+        function getEventsForDate(dateKey, shiftCode = null) {
+            return events
+                .filter(ev => ev.date === dateKey && (!shiftCode || ev.shift === 'ALL' || ev.shift === shiftCode))
+                .sort((a, b) => String(a.startTime).localeCompare(String(b.startTime)));
+        }
+
+        function formatShortTime(isoStr) {
+            const d = new Date(isoStr);
+            return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        }
+
+        function formatDateTimeDisplay(isoStr) {
+            const d = new Date(isoStr);
+            return `${toLocalDateKey(d)} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}`;
+        }
+
+        function renderCalendar() {
+            updateStatusBanner();
+
+            const grid = document.getElementById('calendarGrid');
+            const monthNames = [
+                'January', 'February', 'March', 'April', 'May', 'June',
+                'July', 'August', 'September', 'October', 'November', 'December'
+            ];
+            document.getElementById('monthHeading').textContent = `${monthNames[viewMonth]} ${viewYear}`;
+
+            const shiftFilter = document.getElementById('shiftFilter').value;
+            const memberFilter = document.getElementById('memberFilter').value;
+
+            const firstOfMonth = new Date(viewYear, viewMonth, 1);
+            const startDayOfWeek = firstOfMonth.getDay();
+            const gridStart = new Date(viewYear, viewMonth, 1 - startDayOfWeek);
+
+            const todayKey = toLocalDateKey(new Date());
+            grid.innerHTML = '';
+
+            for (let i = 0; i < 42; i++) {
+                const cellDate = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+                const cellKey = toLocalDateKey(cellDate);
+                const info = getShiftInfoForDate(cellDate);
+                const isOtherMonth = cellDate.getMonth() !== viewMonth;
+                const isToday = cellKey === todayKey;
+
+                const dayTrades = getTradesOverlappingDay(cellDate);
+                const dayEvents = getEventsForDate(cellKey, info.shift);
+                const baseCrew = roster.filter(m => m.shift === info.shift).map(m => m.name);
+
+                const outNames = new Set(dayTrades.map(t => t.originalMember));
+                const inTrades = dayTrades.map(t => t.coveringMember);
+
+                const matchesShift = shiftFilter === 'ALL' || info.shift === shiftFilter;
+                const matchesMember = memberFilter === 'ALL' ||
+                    baseCrew.includes(memberFilter) ||
+                    inTrades.includes(memberFilter);
+
+                const cell = document.createElement('div');
+                cell.className = `day-cell shift-${info.shift} ${isOtherMonth ? 'muted-month' : ''} ${isToday ? 'is-today' : ''}`;
+                cell.onclick = () => openDayHourlyModal(cellKey);
+                if (!matchesShift || !matchesMember) {
+                    cell.style.opacity = '0.22';
+                }
+
+                const crewHtml = [];
+                baseCrew.forEach(name => {
+                    const isOut = outNames.has(name);
+                    crewHtml.push(`<div class="crew-member ${isOut ? 'trade-out' : ''}" title="${name}">${name}${isOut ? ' (Traded)' : ''}</div>`);
+                });
+                dayTrades.forEach(t => {
+                    crewHtml.push(`<div class="crew-member trade-in" title="Covering ${t.originalMember} (${formatShortTime(t.startIso)}–${formatShortTime(t.endIso)})">+ ${t.coveringMember} (Trade)</div>`);
+                });
+
+                const eventsHtml = dayEvents.map(ev =>
+                    `<div class="event-chip" title="${escapeHtml(ev.startTime)}–${escapeHtml(ev.endTime)} ${escapeHtml(ev.title)}">${escapeHtml(ev.startTime)} ${escapeHtml(ev.title)}</div>`
+                ).join('');
+
+                const tradeChipsHtml = dayTrades.map(t =>
+                    `<div class="trade-chip">Trade: ${t.coveringMember} covers ${t.originalMember} (${formatShortTime(t.startIso)}–${formatShortTime(t.endIso)})</div>`
+                ).join('');
+
+                cell.innerHTML = `
+                    <div class="day-top">
+                        <span class="day-num">${cellDate.getDate()}</span>
+                        ${isToday ? '<span class="today-badge">Today</span>' : ''}
+                        <span class="shift-tag ${info.shift}">${info.code}</span>
+                    </div>
+                    <div class="shift-window">48h Tour (08:00 start)</div>
+                    <div class="crew-list">${crewHtml.join('') || '<div class="crew-member" style="color:var(--text-muted);">No roster assigned</div>'}</div>
+                    ${eventsHtml}
+                    ${tradeChipsHtml}
+                `;
+
+                grid.appendChild(cell);
+            }
+
+            renderTradesTable();
+        }
+
+        function parseMinutesFromHHMM(hhmm) {
+            const parts = String(hhmm || '00:00').split(':').map(Number);
+            const h = Number.isFinite(parts[0]) ? parts[0] : 0;
+            const m = Number.isFinite(parts[1]) ? parts[1] : 0;
+            return h * 60 + m;
+        }
+
+        function openDayHourlyModal(dateKey) {
+            activeHourlyDateKey = dateKey;
+            const dateObj = parseLocalDate(dateKey);
+            const info = getShiftInfoForDate(dateObj);
+            const dayEvents = getEventsForDate(dateKey, info.shift);
+            const dayTrades = getTradesOverlappingDay(dateObj);
+            const baseCrew = roster.filter(m => m.shift === info.shift).map(m => m.name);
+
+            const formattedHeading = dateObj.toLocaleDateString([], {
+                weekday: 'long', month: 'short', day: 'numeric', year: 'numeric'
+            });
+
+            document.getElementById('dayHourlyTitle').textContent = `${formattedHeading} — Hourly View`;
+            document.getElementById('dayModalAddEventBtn').onclick = () => openEventModal(dateKey);
+
+            document.getElementById('dayHourlyMeta').innerHTML = `
+                <div>
+                    <span class="shift-tag ${info.shift}">${info.code}</span>
+                    <span style="margin-left:8px;font-size:0.85rem;color:var(--text-muted);">Crew: ${escapeHtml(baseCrew.join(', ') || 'None')}</span>
+                </div>
+                <div style="font-size:0.8rem;color:var(--text-muted);">
+                    ${dayEvents.length} event(s) &bull; ${dayTrades.length} trade(s)
+                </div>
+            `;
+
+            const listEl = document.getElementById('hourlyScheduleList');
+            const rows = [];
+
+            for (let hr = 0; hr < 24; hr++) {
+                const hrStartMin = hr * 60;
+                const hrEndMin = hrStartMin + 60;
+                const label = `${String(hr).padStart(2, '0')}:00`;
+
+                const slotItems = [];
+
+                if (hr === 8) {
+                    slotItems.push(`<div class="hour-item-trade">08:00 Shift Changeover — ${info.code} 48h Tour Cycle</div>`);
+                }
+
+                dayEvents.forEach(ev => {
+                    const evStart = parseMinutesFromHHMM(ev.startTime);
+                    const evEnd = Math.max(evStart + 1, parseMinutesFromHHMM(ev.endTime));
+                    if (evStart < hrEndMin && evEnd > hrStartMin) {
+                        const globalIdx = events.findIndex(item => item.id && ev.id ? item.id === ev.id : item === ev);
+                        const shiftBadge = ev.shift && ev.shift !== 'ALL' ? ` [${ev.shift}]` : '';
+                        const notesTxt = ev.notes ? ` — ${ev.notes}` : '';
+                        slotItems.push(`
+                            <div class="hour-item-event">
+                                <span><strong>${escapeHtml(ev.startTime)}–${escapeHtml(ev.endTime)}</strong> ${escapeHtml(ev.title)}${escapeHtml(shiftBadge)}${escapeHtml(notesTxt)}</span>
+                                <button class="mini-del" title="Delete event" onclick="deleteEvent(${globalIdx}, '${escapeAttr(ev.id || '')}')">&times;</button>
+                            </div>
+                        `);
+                    }
+                });
+
+                dayTrades.forEach(t => {
+                    const s = new Date(t.startIso);
+                    const e = new Date(t.endIso);
+                    const dayStart = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate(), hr, 0, 0);
+                    const dayEnd = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate(), hr, 59, 59);
+                    if (s <= dayEnd && e >= dayStart) {
+                        slotItems.push(`
+                            <div class="hour-item-trade">
+                                Trade (${formatShortTime(t.startIso)}–${formatShortTime(t.endIso)}): ${escapeHtml(t.coveringMember)} covering ${escapeHtml(t.originalMember)}
+                            </div>
+                        `);
+                    }
+                });
+
+                rows.push(`
+                    <div class="hour-row">
+                        <div class="hour-label">${label}</div>
+                        <div class="hour-slot">${slotItems.join('')}</div>
+                    </div>
+                `);
+            }
+
+            listEl.innerHTML = rows.join('');
+            document.getElementById('dayHourlyModal').classList.add('open');
+        }
+
+        function closeDayHourlyModal() {
+            document.getElementById('dayHourlyModal').classList.remove('open');
+            activeHourlyDateKey = null;
+        }
+
+        function openEventModal(defaultDateStr = null) {
+            const targetDate = defaultDateStr || activeHourlyDateKey || toLocalDateKey(new Date());
+            document.getElementById('eventTitle').value = '';
+            document.getElementById('eventDate').value = targetDate;
+            document.getElementById('eventShift').value = 'ALL';
+            document.getElementById('eventStartTime').value = '09:00';
+            document.getElementById('eventEndTime').value = '10:00';
+            document.getElementById('eventNotes').value = '';
+            document.getElementById('eventModal').classList.add('open');
+        }
+
+        function closeEventModal() {
+            document.getElementById('eventModal').classList.remove('open');
+        }
+
+        async function submitEvent(e) {
+            e.preventDefault();
+            const title = document.getElementById('eventTitle').value.trim();
+            const date = document.getElementById('eventDate').value;
+            const shift = document.getElementById('eventShift').value;
+            const startTime = document.getElementById('eventStartTime').value;
+            const endTime = document.getElementById('eventEndTime').value;
+            const notes = document.getElementById('eventNotes').value.trim();
+
+            if (!title || !date) return;
+
+            const eventObj = {
+                id: 'EVT-' + Date.now(),
+                title,
+                date,
+                startTime,
+                endTime,
+                shift,
+                notes
+            };
+
+            events.push(eventObj);
+            localStorage.setItem('cfd_shift_events_v1', JSON.stringify(events));
+            closeEventModal();
+            renderCalendar();
+            if (activeHourlyDateKey === date) {
+                openDayHourlyModal(date);
+            }
+            showToast('Event added; syncing to Google Sheet...');
+
+            try {
+                await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'addEvent', event: eventObj })
+                });
+                document.getElementById('syncStatusText').textContent = 'Synced event with Google Sheet';
+            } catch (err) {
+                document.getElementById('syncStatusText').textContent = 'Event saved locally';
+            }
+        }
+
+        async function deleteEvent(index, eventId) {
+            if (index >= 0) {
+                events.splice(index, 1);
+            }
+            localStorage.setItem('cfd_shift_events_v1', JSON.stringify(events));
+            renderCalendar();
+            if (activeHourlyDateKey) {
+                openDayHourlyModal(activeHourlyDateKey);
+            }
+            showToast('Event removed.');
+
+            if (eventId) {
+                try {
+                    await fetch(APPS_SCRIPT_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'deleteEvent', id: eventId })
+                    });
+                } catch (_) {}
+            }
+        }
+
+        function renderTradesTable() {
+            const tbody = document.getElementById('tradesTableBody');
+            if (!trades.length) {
+                tbody.innerHTML = '<tr><td colspan="6" style="color: var(--text-muted);">No trades logged yet.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = trades.map((t, idx) => `
+                <tr>
+                    <td><strong>${escapeHtml(t.coveringMember)}</strong></td>
+                    <td>${escapeHtml(t.originalMember)}</td>
+                    <td>${escapeHtml(formatDateTimeDisplay(t.startIso))}</td>
+                    <td>${escapeHtml(formatDateTimeDisplay(t.endIso))}</td>
+                    <td>${escapeHtml(t.notes || '—')}</td>
+                    <td><button class="btn-delete" onclick="deleteTrade(${idx}, '${escapeAttr(t.id || '')}')">Remove</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        function escapeAttr(str) {
+            return String(str).replace(/'/g, "\\'");
+        }
+
+        function changeMonth(delta) {
+            viewMonth += delta;
+            if (viewMonth < 0) {
+                viewMonth = 11;
+                viewYear -= 1;
+            } else if (viewMonth > 11) {
+                viewMonth = 0;
+                viewYear += 1;
+            }
+            renderCalendar();
+        }
+
+        function jumpToToday() {
+            const now = new Date();
+            viewYear = now.getFullYear();
+            viewMonth = now.getMonth();
+            renderCalendar();
+        }
+
+        function applyDefault24h() {
+            const startDateVal = document.getElementById('tradeStartDate').value;
+            const startTimeVal = document.getElementById('tradeStartTime').value || '08:00';
+            if (!startDateVal) return;
+
+            const [y, m, d] = startDateVal.split('-').map(Number);
+            const [hh, mm] = startTimeVal.split(':').map(Number);
+            const startDt = new Date(y, m - 1, d, hh, mm, 0);
+            const endDt = new Date(startDt.getTime() + 24 * 60 * 60 * 1000);
+
+            document.getElementById('tradeEndDate').value = toLocalDateKey(endDt);
+            document.getElementById('tradeEndTime').value =
+                `${String(endDt.getHours()).padStart(2, '0')}:${String(endDt.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function openTradeModal(defaultDateStr = null) {
+            populateMemberDropdowns();
+            const baseDate = defaultDateStr || toLocalDateKey(new Date());
+            document.getElementById('tradeStartDate').value = baseDate;
+            document.getElementById('tradeStartTime').value = '08:00';
+            document.getElementById('tradeNotes').value = '';
+            applyDefault24h();
+            document.getElementById('tradeModal').classList.add('open');
+        }
+
+        function closeTradeModal() {
+            document.getElementById('tradeModal').classList.remove('open');
+        }
+
+        async function submitTrade(e) {
+            e.preventDefault();
+            const coveringMember = document.getElementById('coveringMember').value;
+            const originalMember = document.getElementById('originalMember').value;
+            const startDate = document.getElementById('tradeStartDate').value;
+            const startTime = document.getElementById('tradeStartTime').value;
+            const endDate = document.getElementById('tradeEndDate').value;
+            const endTime = document.getElementById('tradeEndTime').value;
+            const notes = document.getElementById('tradeNotes').value.trim();
+
+            if (coveringMember === originalMember) {
+                showToast('Covering and original members must be different.');
+                return;
+            }
+
+            const startIso = `${startDate}T${startTime}:00`;
+            const endIso = `${endDate}T${endTime}:00`;
+
+            if (new Date(endIso) <= new Date(startIso)) {
+                showToast('End date/time must be after start date/time.');
+                return;
+            }
+
+            const tradeObj = {
+                id: 'TRD-' + Date.now(),
+                coveringMember,
+                originalMember,
+                startIso,
+                endIso,
+                notes
+            };
+
+            trades.push(tradeObj);
+            localStorage.setItem('cfd_shift_trades_v1', JSON.stringify(trades));
+            closeTradeModal();
+            renderCalendar();
+            showToast('Trade saved locally; syncing to Google Sheet...');
+
+            try {
+                await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'addTrade', trade: tradeObj })
+                });
+                document.getElementById('syncStatusText').textContent = 'Synced trade with Google Sheet';
+            } catch (err) {
+                document.getElementById('syncStatusText').textContent = 'Saved locally (offline/CORS check)';
+            }
+        }
+
+        async function deleteTrade(index, tradeId) {
+            trades.splice(index, 1);
+            localStorage.setItem('cfd_shift_trades_v1', JSON.stringify(trades));
+            renderCalendar();
+            showToast('Trade removed.');
+
+            if (tradeId) {
+                try {
+                    await fetch(APPS_SCRIPT_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'deleteTrade', id: tradeId })
+                    });
+                } catch (_) {}
+            }
+        }
+
+        async function syncFromSheet() {
+            const statusEl = document.getElementById('syncStatusText');
+            statusEl.textContent = 'Syncing roster, trades & events...';
+
+            const cachedTrades = localStorage.getItem('cfd_shift_trades_v1');
+            if (cachedTrades) {
+                try { trades = JSON.parse(cachedTrades); } catch (_) {}
+            }
+
+            const cachedEvents = localStorage.getItem('cfd_shift_events_v1');
+            if (cachedEvents) {
+                try { events = JSON.parse(cachedEvents); } catch (_) {}
+            }
+
+            try {
+                const res = await fetch(`${APPS_SCRIPT_URL}?action=getScheduleData`);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+
+                if (Array.isArray(data.roster)) {
+                    roster = data.roster.map(r => ({
+                        name: String(r.name || r.Name || '').trim(),
+                        shift: String(r.shift || r.Shift || '').trim().toUpperCase(),
+                        email: String(r.email || r.Email || '').trim()
+                    })).filter(r => r.name && ['A', 'B', 'C'].includes(r.shift));
+                }
+
+                if (Array.isArray(data.trades)) {
+                    trades = data.trades;
+                    localStorage.setItem('cfd_shift_trades_v1', JSON.stringify(trades));
+                }
+
+                if (Array.isArray(data.events)) {
+                    events = data.events;
+                    localStorage.setItem('cfd_shift_events_v1', JSON.stringify(events));
+                }
+
+                populateMemberDropdowns();
+                renderCalendar();
+                statusEl.textContent = `Roster loaded (${roster.length} members) • 8:00 PM PST alerts active`;
+            } catch (err) {
+                statusEl.textContent = 'Using cached/fallback roster (check Apps Script access)';
+                if (!roster.length) {
+                    roster = [
+                        { name: 'Member A1', shift: 'A', email: '' },
+                        { name: 'Member B1', shift: 'B', email: '' },
+                        { name: 'Member C1', shift: 'C', email: '' }
+                    ];
+                }
+                populateMemberDropdowns();
+                renderCalendar();
+            }
+        }
+
+        syncFromSheet();
+    </script>
+</body>
+</html>
