@@ -197,7 +197,7 @@
         /* Shift Legend & Live Duty Banner */
         .status-strip {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
             gap: 1rem;
             margin-bottom: 1.75rem;
         }
@@ -226,6 +226,18 @@
             display: flex;
             align-items: center;
             gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .do-badge {
+            font-size: 0.69rem;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 6px;
+            background: rgba(245, 158, 11, 0.16);
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            color: #fcd34d;
+            letter-spacing: 0.02em;
         }
 
         .legend-pills {
@@ -791,7 +803,7 @@
         <div class="header-row">
             <div class="page-title">
                 <h1>48-Hour Shift Rotation</h1>
-                <p>Click any day for hourly view &bull; 48h tours starting at 0800 &bull; A (Red), B (Green), C (Blue)</p>
+                <p>Click any day for hourly view &bull; 48h tours starting at 0800 &bull; Duty Officer Fri 1700–Sun 1700</p>
             </div>
         </div>
 
@@ -799,6 +811,10 @@
             <div class="status-card">
                 <span class="status-label">Active Shift Period (0800 Cycle)</span>
                 <div class="status-value" id="currentShiftSummary">Loading...</div>
+            </div>
+            <div class="status-card">
+                <span class="status-label">Duty Officer (Fri 1700 – Sun 1700)</span>
+                <div class="status-value" id="dutyOfficerSummary">Loading...</div>
             </div>
             <div class="status-card">
                 <span class="status-label">Shift Color Legend</span>
@@ -1014,6 +1030,12 @@
 
         const ANCHOR_DATE = new Date(2026, 10, 30); // Nov 30, 2026
         const MS_PER_DAY = 86400000;
+        const MS_PER_WEEK = 7 * MS_PER_DAY;
+
+        // Duty Officer: Fri 17:00 -> Sun 17:00, officers 900,901,902,904,905,906 (903 omitted), 12/4/2026 = 901
+        const DUTY_OFFICERS = ['900', '901', '902', '904', '905', '906'];
+        const DO_ANCHOR_FRIDAY_UTC = Date.UTC(2026, 11, 4); // Dec 4, 2026 (Friday)
+        const DO_ANCHOR_INDEX = 1; // 901 on 12/4/2026
 
         let roster = [];
         let trades = [];
@@ -1050,6 +1072,77 @@
             return ROTATION_CYCLE[idx];
         }
 
+        function getDutyOfficerForFridayUtc(fridayUtcMs) {
+            const diffWeeks = Math.round((fridayUtcMs - DO_ANCHOR_FRIDAY_UTC) / MS_PER_WEEK);
+            const idx = ((DO_ANCHOR_INDEX + diffWeeks) % DUTY_OFFICERS.length + DUTY_OFFICERS.length) % DUTY_OFFICERS.length;
+            return DUTY_OFFICERS[idx];
+        }
+
+        function getDutyOfficerSegmentsForDate(dateObj) {
+            const dow = dateObj.getDay(); // 0=Sun, 5=Fri, 6=Sat
+            const y = dateObj.getFullYear();
+            const m = dateObj.getMonth();
+            const d = dateObj.getDate();
+
+            if (dow === 5) {
+                const friUtc = Date.UTC(y, m, d);
+                return [{
+                    officer: getDutyOfficerForFridayUtc(friUtc),
+                    startMin: 17 * 60,
+                    endMin: 24 * 60,
+                    label: '17:00–24:00 (Starts 17:00)'
+                }];
+            }
+            if (dow === 6) {
+                const friUtc = Date.UTC(y, m, d - 1);
+                return [{
+                    officer: getDutyOfficerForFridayUtc(friUtc),
+                    startMin: 0,
+                    endMin: 24 * 60,
+                    label: 'All Day (Fri 17:00 – Sun 17:00)'
+                }];
+            }
+            if (dow === 0) {
+                const friUtc = Date.UTC(y, m, d - 2);
+                return [{
+                    officer: getDutyOfficerForFridayUtc(friUtc),
+                    startMin: 0,
+                    endMin: 17 * 60,
+                    label: '00:00–17:00 (Ends 17:00)'
+                }];
+            }
+            return [];
+        }
+
+        function getCurrentDutyOfficerStatus(now = new Date()) {
+            const dow = now.getDay();
+            const mins = now.getHours() * 60 + now.getMinutes();
+            const seventeenHundred = 17 * 60;
+
+            let activeOfficer = null;
+            if (dow === 5 && mins >= seventeenHundred) {
+                activeOfficer = getDutyOfficerForFridayUtc(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+            } else if (dow === 6) {
+                activeOfficer = getDutyOfficerForFridayUtc(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+            } else if (dow === 0 && mins < seventeenHundred) {
+                activeOfficer = getDutyOfficerForFridayUtc(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() - 2));
+            }
+
+            let nextFriDate;
+            if (dow === 5 && mins < seventeenHundred) {
+                nextFriDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            } else {
+                const daysUntilFri = (5 - dow + 7) % 7 || 7;
+                nextFriDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysUntilFri);
+            }
+            const nextOfficer = getDutyOfficerForFridayUtc(
+                Date.UTC(nextFriDate.getFullYear(), nextFriDate.getMonth(), nextFriDate.getDate())
+            );
+            const nextFriLabel = nextFriDate.toLocaleDateString([], { month: 'short', day: 'numeric' });
+
+            return { activeOfficer, nextOfficer, nextFriLabel };
+        }
+
         function showToast(message) {
             const toast = document.getElementById('toast');
             toast.textContent = message;
@@ -1067,6 +1160,19 @@
                 <span class="shift-tag ${activeInfo.shift}">${activeInfo.code} (${colorName})</span>
                 <span style="font-size: 0.85rem; color: var(--text-muted);">48h Tour &bull; 0800 Cycle</span>
             `;
+
+            const doStatus = getCurrentDutyOfficerStatus(now);
+            if (doStatus.activeOfficer) {
+                document.getElementById('dutyOfficerSummary').innerHTML = `
+                    <span class="do-badge">DO ${doStatus.activeOfficer} ON DUTY</span>
+                    <span style="font-size: 0.8rem; color: var(--text-muted);">Until Sun 17:00</span>
+                `;
+            } else {
+                document.getElementById('dutyOfficerSummary').innerHTML = `
+                    <span class="do-badge">Next: DO ${doStatus.nextOfficer}</span>
+                    <span style="font-size: 0.8rem; color: var(--text-muted);">Fri ${doStatus.nextFriLabel} @ 17:00</span>
+                `;
+            }
         }
 
         function populateMemberDropdowns() {
@@ -1152,6 +1258,7 @@
                 const cellDate = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
                 const cellKey = toLocalDateKey(cellDate);
                 const info = getShiftInfoForDate(cellDate);
+                const doSegments = getDutyOfficerSegmentsForDate(cellDate);
                 const isOtherMonth = cellDate.getMonth() !== viewMonth;
                 const isToday = cellKey === todayKey;
 
@@ -1173,6 +1280,10 @@
                 if (!matchesShift || !matchesMember) {
                     cell.style.opacity = '0.22';
                 }
+
+                const doHtml = doSegments.map(seg =>
+                    `<div class="do-badge" title="Duty Officer ${seg.officer} (${seg.label})">DO ${seg.officer} &bull; ${seg.label}</div>`
+                ).join('');
 
                 const crewHtml = [];
                 baseCrew.forEach(name => {
@@ -1198,6 +1309,7 @@
                         <span class="shift-tag ${info.shift}">${info.code}</span>
                     </div>
                     <div class="shift-window">48h Tour (08:00 start)</div>
+                    ${doHtml}
                     <div class="crew-list">${crewHtml.join('') || '<div class="crew-member" style="color:var(--text-muted);">No roster assigned</div>'}</div>
                     ${eventsHtml}
                     ${tradeChipsHtml}
@@ -1220,6 +1332,7 @@
             activeHourlyDateKey = dateKey;
             const dateObj = parseLocalDate(dateKey);
             const info = getShiftInfoForDate(dateObj);
+            const doSegments = getDutyOfficerSegmentsForDate(dateObj);
             const dayEvents = getEventsForDate(dateKey, info.shift);
             const dayTrades = getTradesOverlappingDay(dateObj);
             const baseCrew = roster.filter(m => m.shift === info.shift).map(m => m.name);
@@ -1231,9 +1344,14 @@
             document.getElementById('dayHourlyTitle').textContent = `${formattedHeading} — Hourly View`;
             document.getElementById('dayModalAddEventBtn').onclick = () => openEventModal(dateKey);
 
+            const doMetaHtml = doSegments.map(seg =>
+                `<span class="do-badge" style="margin-left:8px;">DO ${seg.officer} (${seg.label})</span>`
+            ).join('');
+
             document.getElementById('dayHourlyMeta').innerHTML = `
                 <div>
                     <span class="shift-tag ${info.shift}">${info.code}</span>
+                    ${doMetaHtml}
                     <span style="margin-left:8px;font-size:0.85rem;color:var(--text-muted);">Crew: ${escapeHtml(baseCrew.join(', ') || 'None')}</span>
                 </div>
                 <div style="font-size:0.8rem;color:var(--text-muted);">
@@ -1254,6 +1372,15 @@
                 if (hr === 8) {
                     slotItems.push(`<div class="hour-item-trade">08:00 Shift Changeover — ${info.code} 48h Tour Cycle</div>`);
                 }
+
+                doSegments.forEach(seg => {
+                    if (seg.startMin < hrEndMin && seg.endMin > hrStartMin) {
+                        let boundaryNote = '';
+                        if (dateObj.getDay() === 5 && hr === 17) boundaryNote = ' — Weekend Tour Starts (17:00)';
+                        if (dateObj.getDay() === 0 && hr === 16) boundaryNote = ' — Weekend Tour Ends at 17:00';
+                        slotItems.push(`<div class="hour-item-trade">Duty Officer ${escapeHtml(seg.officer)} (${escapeHtml(seg.label)})${escapeHtml(boundaryNote)}</div>`);
+                    }
+                });
 
                 dayEvents.forEach(ev => {
                     const evStart = parseMinutesFromHHMM(ev.startTime);
